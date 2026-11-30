@@ -25,6 +25,7 @@ test("1. LLM Provider Catalog integrity and Zhipu/Z.AI endpoint distinction", ()
   const brandIds = LLM_PROVIDER_CATALOG.map((b) => b.brandId);
   assert.deepEqual(brandIds, [
     "openai",
+    "anthropic",
     "kimi",
     "minimax",
     "xiaomi",
@@ -467,6 +468,151 @@ test("5. PiAgentExecutor execution with modelsRegistry and providerId", async ()
   } finally {
     await executorNoModel.close();
     await executorBadModel.close();
+    await executor.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("6. Anthropic / Claude brand uses the native Anthropic provider with API keys", async () => {
+  const brand = LLM_PROVIDER_CATALOG.find((b) => b.brandId === "anthropic");
+  assert.ok(brand);
+  assert.equal(brand.shortLabel, "Claude");
+  assert.equal(brand.channels.length, 1);
+  const channel = brand.channels[0];
+  assert.equal(channel.providerId, "anthropic");
+  assert.equal(channel.baseUrl, "https://api.anthropic.com");
+  assert.equal(channel.protocolLabel, "Anthropic Messages");
+  assert.deepEqual(channel.authTypes, ["api_key"]);
+  assert.equal(resolveProviderBaseUrl("anthropic"), "https://api.anthropic.com");
+
+  let raw = "";
+  const vault: BackingVault = {
+    get: () => raw,
+    set: (_key, value) => {
+      raw = value;
+    },
+  };
+  const store = new VaultCredentialStore(vault);
+  const models = createLooiModelsRegistry(store);
+
+  // The default model must exist in the bundled catalog with real metadata,
+  // not the 32k/4k fallback applied to custom endpoints.
+  const defaultModel = models.getModel("anthropic", channel.defaultModelId);
+  assert.ok(defaultModel, `missing ${channel.defaultModelId}`);
+  assert.equal(defaultModel.api, "anthropic-messages");
+  assert.equal(defaultModel.provider, "anthropic");
+  assert.ok(defaultModel.contextWindow > 32768);
+  assert.ok(defaultModel.input.includes("image"));
+
+  // A stored API key resolves as the Anthropic credential.
+  await store.modify("anthropic", async () => ({
+    type: "api_key",
+    key: "sk-ant-test-key",
+  }));
+  const auth = await models.getAuth("anthropic");
+  assert.ok(auth);
+  assert.equal(auth.auth.apiKey, "sk-ant-test-key");
+
+  // A model id typed by the user that is not bundled is still selectable.
+  const envelope = store.readEnvelope();
+  envelope.customModelsByProvider = { anthropic: ["claude-future-model"] };
+  syncLooiModelsRegistry(models, envelope);
+  const extra = models.getModel("anthropic", "claude-future-model");
+  assert.ok(extra);
+  assert.equal(extra.api, "anthropic-messages");
+});
+
+function anthropicSse(events: Array<Record<string, unknown>>): Response {
+  const body = events
+    .map((e) => `event: ${String(e.type)}\ndata: ${JSON.stringify(e)}\n\n`)
+    .join("");
+  return new Response(body, {
+    status: 200,
+    headers: { "content-type": "text/event-stream" },
+  });
+}
+
+test("7. PiAgentExecutor talks to the Anthropic Messages API with the stored key", async () => {
+  const root = mkdtempSync(join(tmpdir(), "looi-executor-anthropic-"));
+  let vaultData = "";
+  const vault: BackingVault = {
+    get: (key) => (key === "model" ? vaultData : ""),
+    set: (_key, val) => {
+      vaultData = val;
+    },
+  };
+  const store = new VaultCredentialStore(vault);
+  const models = createLooiModelsRegistry(store);
+  await store.modify("anthropic", async () => ({
+    type: "api_key",
+    key: "sk-ant-test-key",
+  }));
+
+  const requests: Array<{ url: string; headers: Headers; body: any }> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const url = request.url;
+    if (!url.startsWith("https://api.anthropic.com/")) {
+      return originalFetch(input, init);
+    }
+    const text = await request.text();
+    requests.push({ url, headers: request.headers, body: text ? JSON.parse(text) : null });
+    return anthropicSse([
+      {
+        type: "message_start",
+        message: {
+          id: "msg_test",
+          type: "message",
+          role: "assistant",
+          model: "claude-sonnet-5-5",
+          content: [],
+          stop_reason: null,
+          stop_sequence: null,
+          usage: { input_tokens: 12, output_tokens: 1 },
+        },
+      },
+      { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Hola desde Claude" } },
+      { type: "content_block_stop", index: 0 },
+      {
+        type: "message_delta",
+        delta: { stop_reason: "end_turn", stop_sequence: null },
+        usage: { output_tokens: 4 },
+      },
+      { type: "message_stop" },
+    ]);
+  }) as typeof fetch;
+
+  const executor = new PiAgentExecutor({
+    stateDirectory: join(root, "state"),
+    workspaceRoot: join(root, "work"),
+    modelsRegistry: models,
+    credentialStore: store,
+    providerId: "anthropic",
+    model: "claude-sonnet-5-5",
+  });
+
+  try {
+    const result = await executor.run("Saluda", { sessionId: "anthropic_session" });
+    assert.equal(result.finishReason, "completed");
+    assert.ok(result.answer.includes("Hola desde Claude"));
+
+    const call = requests.find((r) => r.url.startsWith("https://api.anthropic.com/v1/messages"));
+    assert.ok(call, `no Messages API call; saw ${requests.map((r) => r.url).join(", ")}`);
+    assert.equal(call.headers.get("x-api-key"), "sk-ant-test-key");
+    assert.ok(call.headers.get("anthropic-version"));
+    assert.equal(call.body.model, "claude-sonnet-5-5");
+    assert.equal(call.body.stream, true);
+    assert.ok(Array.isArray(call.body.messages) && call.body.messages.length > 0);
+    // Tools are sent in Anthropic's native shape (name + input_schema).
+    assert.ok(Array.isArray(call.body.tools) && call.body.tools.length > 0);
+    for (const tool of call.body.tools) {
+      assert.equal(typeof tool.name, "string");
+      assert.equal(typeof tool.input_schema, "object");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
     await executor.close();
     rmSync(root, { recursive: true, force: true });
   }

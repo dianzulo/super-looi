@@ -15,6 +15,7 @@ import {
   type Provider,
 } from "@earendil-works/pi-ai";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
+import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { kimiCodingProvider } from "@earendil-works/pi-ai/providers/kimi-coding";
 import { moonshotaiCnProvider } from "@earendil-works/pi-ai/providers/moonshotai-cn";
 import { moonshotaiProvider } from "@earendil-works/pi-ai/providers/moonshotai";
@@ -47,6 +48,7 @@ export function registerLooiBundledOAuthFlows(): void {
 
 export type LlmBrandId =
   | "openai"
+  | "anthropic"
   | "kimi"
   | "minimax"
   | "xiaomi"
@@ -89,6 +91,24 @@ export const LLM_PROVIDER_CATALOG: readonly LlmBrandSpec[] = [
         protocolLabel: "OpenAI Responses",
         authTypes: ["oauth", "api_key"],
         defaultModelId: "gpt-5.4",
+      },
+    ],
+  },
+  {
+    brandId: "anthropic",
+    label: "Anthropic / Claude",
+    shortLabel: "Claude",
+    channels: [
+      {
+        providerId: "anthropic",
+        label: "官方 API (Anthropic)",
+        baseUrl: "https://api.anthropic.com",
+        modelListBaseUrl: "https://api.anthropic.com/v1",
+        protocolLabel: "Anthropic Messages",
+        // API key only: Claude.ai subscription sign-in is not offered for third-party apps.
+        authTypes: ["api_key"],
+        defaultModelId: "claude-sonnet-5-5",
+        hint: "console.anthropic.com → API Keys",
       },
     ],
   },
@@ -575,6 +595,8 @@ function getPresetProvider(providerId: string): Provider | undefined {
   switch (providerId) {
     case "openai":
       return openaiProvider();
+    case "anthropic":
+      return anthropicProvider();
     case "kimi-coding":
       return kimiCodingProvider();
     case "moonshotai-cn":
@@ -608,6 +630,7 @@ function getPresetProvider(providerId: string): Provider | undefined {
 
 const PRESET_PROVIDER_IDS = [
   "openai",
+  "anthropic",
   "kimi-coding",
   "moonshotai-cn",
   "moonshotai",

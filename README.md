@@ -19,7 +19,7 @@ Connect a LOOI dock to give your companion a body that can turn, tilt its head, 
 | --- | --- |
 | 👀 **An expressive desk companion** | 72 declarative expressions cover idle, listening, thinking, speaking, emotions, and dock interactions. Blinks, gaze, and small movements respond to its state. |
 | 🎙️ **Wake word and live voice** | Local “Hey LOOI” detection while the app is in the foreground, with Doubao Duplex V3 or OpenAI Realtime for conversations. Voice can start agent tasks and check their progress. |
-| 🧠 **Bring your own model** | Connect OpenAI / ChatGPT, Kimi, MiniMax, Xiaomi MiMo, Zhipu / Z.AI, or a custom compatible API. Use an API key or subscription sign-in where available. |
+| 🧠 **Bring your own model** | Connect OpenAI / ChatGPT, Anthropic / Claude, Kimi, MiniMax, Xiaomi MiMo, Zhipu / Z.AI, or a custom compatible API. Use an API key or subscription sign-in where available. |
 | 🛠️ **Get work done on your phone** | The agent reads and writes workspace files, runs shell commands, and asks you questions when it needs input. View progress, artifacts, terminal output, and conversation history in Tasks. Official OpenAI connections support web search with clickable sources. |
 | 🐧 **Linux inside your phone** | Embedded Alpine Linux runs through PRoot on Android and iSH on iOS. Install Git, Python, Node.js, pnpm, and other tools as needed. |
 | 🏠 **A shared space for your home** | Connect directly to Xiaomi Home or use Home Assistant. Group devices by room and control lights, switches, and other capabilities with resizable tiles. Try the offline demo without any devices. |
@@ -120,6 +120,7 @@ Once the relevant services or devices are connected, try these requests in text 
 | Provider | Connection options in the app |
 | --- | --- |
 | OpenAI / ChatGPT | Official API key, ChatGPT subscription OAuth |
+| Anthropic / Claude | Official Anthropic API key (Claude Sonnet / Opus / Haiku) |
 | Kimi | Kimi Code subscription key / OAuth, Moonshot API for China / international |
 | MiniMax | API keys for China / international sites |
 | Xiaomi MiMo | Pay-as-you-go API, Token Plan keys for China / Singapore / Europe |

@@ -18,7 +18,10 @@ export function chooseConnectedModelId(
   return previousId || defaultId || fallbackId;
 }
 
-/** OpenAI subscription returns `models`; OpenAI-compatible APIs return `data`. */
+/**
+ * OpenAI subscription returns `models`; OpenAI-compatible APIs return `data`.
+ * Anthropic's Models API also returns `data`, naming models via `display_name`.
+ */
 export async function fetchOnlineModels(
   baseUrl: string,
   headers: Record<string, string>,
@@ -26,10 +29,14 @@ export async function fetchOnlineModels(
     knownChatIds?: ReadonlySet<string>;
     signal?: AbortSignal;
     fetcher?: typeof fetch;
+    query?: Record<string, string>;
   } = {},
 ): Promise<OnlineModel[]> {
-  const { knownChatIds, signal, fetcher = fetch } = options;
-  const response = await fetcher(`${baseUrl.replace(/\/+$/, "")}/models`, {
+  const { knownChatIds, signal, fetcher = fetch, query } = options;
+  const search = query && Object.keys(query).length
+    ? `?${new URLSearchParams(query).toString()}`
+    : "";
+  const response = await fetcher(`${baseUrl.replace(/\/+$/, "")}/models${search}`, {
     headers,
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
@@ -51,7 +58,9 @@ export async function fetchOnlineModels(
     const id = subscriptionModels ? item.slug : item.id;
     if (typeof id !== "string" || !id.trim()) continue;
     if (knownChatIds && !knownChatIds.has(id)) continue;
-    const name = subscriptionModels ? item.display_name : item.name;
+    const name = subscriptionModels
+      ? item.display_name
+      : (item.name ?? item.display_name);
     models.set(id, {
       id,
       name: typeof name === "string" && name.trim() ? name : id,

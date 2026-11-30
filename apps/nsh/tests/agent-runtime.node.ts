@@ -125,7 +125,7 @@ function setupStandaloneAgent(
   };
 }
 
-test("AgentRuntime standalone: 6-brand catalog, CRUD, custom model injection, and vault failure rollback across all mutations", async (t) => {
+test("AgentRuntime standalone: 7-brand catalog, CRUD, custom model injection, and vault failure rollback across all mutations", async (t) => {
   let failWrites = false;
   const initialConfig = {
     baseUrl: "https://mock-agent.local/v1",
@@ -139,11 +139,11 @@ test("AgentRuntime standalone: 6-brand catalog, CRUD, custom model injection, an
     },
   });
 
-  // 1. 6-brand catalog & CRUD
+  // 1. 7-brand catalog & CRUD
   const snap0 = agent.models.snapshot();
   assert.deepEqual(
     snap0.brands.map((b) => b.brandId),
-    ["openai", "kimi", "minimax", "xiaomi", "zai", "custom"],
+    ["openai", "anthropic", "kimi", "minimax", "xiaomi", "zai", "custom"],
   );
   assert.equal(agent.models.configuration().model, "model-initial");
 
@@ -218,6 +218,88 @@ test("AgentRuntime standalone: 6-brand catalog, CRUD, custom model injection, an
   const snapRemoved = await agent.models.removeCredential("zai-cn", action());
   assert.equal(snapRemoved.active, null);
   assert.equal(JSON.parse(slots.get("model")!).active, undefined);
+});
+
+function anthropicSseResponse(text: string): Response {
+  const events: Array<Record<string, unknown>> = [
+    {
+      type: "message_start",
+      message: {
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: "claude-sonnet-5-5",
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 10, output_tokens: 1 },
+      },
+    },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+    { type: "content_block_stop", index: 0 },
+    { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 3 } },
+    { type: "message_stop" },
+  ];
+  return new Response(
+    events.map((e) => `event: ${String(e.type)}\ndata: ${JSON.stringify(e)}\n\n`).join(""),
+    { status: 200, headers: { "content-type": "text/event-stream" } },
+  );
+}
+
+test("AgentRuntime standalone: Claude via Anthropic API key — model list and agent turn", async (t) => {
+  const { agent, action } = setupStandaloneAgent(t);
+  const seen: Array<{ url: string; headers: Headers; body: any }> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    if (!request.url.startsWith("https://api.anthropic.com/")) return originalFetch(input, init);
+    const raw = request.method === "GET" ? "" : await request.text();
+    seen.push({ url: request.url, headers: request.headers, body: raw ? JSON.parse(raw) : null });
+    if (request.url.startsWith("https://api.anthropic.com/v1/models")) {
+      return Response.json({
+        data: [
+          { type: "model", id: "claude-sonnet-5-5", display_name: "Claude Sonnet 5.5" },
+          { type: "model", id: "claude-opus-5-5", display_name: "Claude Opus 5.5" },
+        ],
+        has_more: false,
+      });
+    }
+    return anthropicSseResponse("LOOI listo con Claude");
+  }) as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  // Saving only the key selects the channel default model.
+  const snap = await agent.models.saveApiKey(
+    { providerId: "anthropic", apiKey: "sk-ant-test" },
+    action(),
+  );
+  assert.equal(snap.active?.brandId, "anthropic");
+  assert.equal(snap.active?.providerId, "anthropic");
+  assert.equal(snap.active?.modelId, "claude-sonnet-5-5");
+
+  // Model list uses the native Anthropic Models API, not Bearer /models.
+  const refreshed = await agent.models.refreshModels("anthropic");
+  const listCall = seen.find((r) => r.url.startsWith("https://api.anthropic.com/v1/models"));
+  assert.ok(listCall);
+  assert.equal(listCall.url, "https://api.anthropic.com/v1/models?limit=100");
+  assert.equal(listCall.headers.get("x-api-key"), "sk-ant-test");
+  assert.equal(listCall.headers.get("authorization"), null);
+  const channel = refreshed.brands
+    .find((b) => b.brandId === "anthropic")!
+    .channels.find((c) => c.providerId === "anthropic")!;
+  assert.equal(channel.modelsError, undefined);
+  assert.equal(channel.models.find((m) => m.id === "claude-opus-5-5")?.name, "Claude Opus 5.5");
+
+  // A foreground agent turn goes to the Messages API with the stored key.
+  const result = await agent.run("Hola", action(), () => {});
+  assert.ok(JSON.stringify(result).includes("LOOI listo con Claude"));
+  const messagesCall = seen.find((r) => r.url.startsWith("https://api.anthropic.com/v1/messages"));
+  assert.ok(messagesCall);
+  assert.equal(messagesCall.headers.get("x-api-key"), "sk-ant-test");
+  assert.equal(messagesCall.body.model, "claude-sonnet-5-5");
 });
 
 test("AgentRuntime standalone: refreshModels version race protection and OAuth PKCE/device flows", async (t) => {

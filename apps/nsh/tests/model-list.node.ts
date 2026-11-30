@@ -32,6 +32,36 @@ test("reads an OpenAI-compatible API key catalog", async () => {
   assert.deepEqual(models, [{ id: "k3.1-pro", name: "k3.1-pro" }]);
 });
 
+test("reads the Anthropic Models API catalog with display names", async () => {
+  const models = await fetchOnlineModels(
+    "https://api.anthropic.com/v1",
+    { "x-api-key": "sk-ant-key", "anthropic-version": "2023-06-01" },
+    {
+      knownChatIds: new Set(["claude-sonnet-5-5", "claude-haiku-5-5"]),
+      query: { limit: "100" },
+      fetcher: async (url, options) => {
+        assert.equal(url, "https://api.anthropic.com/v1/models?limit=100");
+        assert.deepEqual(options?.headers, {
+          "x-api-key": "sk-ant-key",
+          "anthropic-version": "2023-06-01",
+        });
+        return Response.json({
+          data: [
+            { type: "model", id: "claude-sonnet-5-5", display_name: "Claude Sonnet 5.5" },
+            { type: "model", id: "claude-haiku-5-5", display_name: "Claude Haiku 5.5" },
+            { type: "model", id: "claude-unlisted", display_name: "Unlisted" },
+          ],
+          has_more: false,
+        });
+      },
+    },
+  );
+  assert.deepEqual(models, [
+    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
+    { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },
+  ]);
+});
+
 test("picks a model actually listed for the connected subscription", () => {
   const accountModels = [{ id: "gpt-6.1-sol", name: "GPT 6.1 Sol" }];
   assert.equal(

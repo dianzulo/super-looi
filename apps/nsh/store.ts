@@ -166,6 +166,26 @@ export const INITIAL_LLM_SNAPSHOT: LlmCatalogSnapshot = {
       ],
     },
     {
+      brandId: "anthropic",
+      label: "Anthropic / Claude",
+      shortLabel: "Claude",
+      configured: false,
+      channels: [
+        {
+          providerId: "anthropic",
+          label: "@looi:runtimeAnthropicOfficialApi",
+          baseUrl: "https://api.anthropic.com",
+          protocolLabel: "Anthropic Messages",
+          authTypes: ["api_key"],
+          defaultModelId: "claude-sonnet-5-5",
+          hasApiKey: false,
+          hasOAuth: false,
+          oauthExpiresAt: null,
+          models: [],
+        },
+      ],
+    },
+    {
       brandId: "kimi",
       label: "Kimi",
       shortLabel: "Kimi",

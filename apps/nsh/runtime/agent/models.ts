@@ -491,7 +491,16 @@ export class LlmModelManager {
       for (const [name, value] of Object.entries(auth.auth.headers ?? {})) {
         if (value !== null) headers[name] = value;
       }
-      if (auth.auth.apiKey) headers.Authorization = `Bearer ${auth.auth.apiKey}`;
+      const anthropicNative = providerId === "anthropic";
+      if (auth.auth.apiKey) {
+        if (anthropicNative) {
+          // Anthropic Models API authenticates with x-api-key + anthropic-version.
+          headers["x-api-key"] = auth.auth.apiKey;
+          headers["anthropic-version"] = "2023-06-01";
+        } else {
+          headers.Authorization = `Bearer ${auth.auth.apiKey}`;
+        }
+      }
       const baseUrl =
         providerId === "custom"
           ? envelope.custom?.baseUrl
@@ -504,6 +513,7 @@ export class LlmModelManager {
       const models = await fetchOnlineModels(baseUrl, headers, {
         knownChatIds,
         signal,
+        query: anthropicNative ? { limit: "100" } : undefined,
       });
       signal?.throwIfAborted();
       if (this.modelFetchVersions.get(providerId) !== version) {

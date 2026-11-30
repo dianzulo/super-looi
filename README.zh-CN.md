@@ -19,7 +19,7 @@ Super-LOOI 是运行在手机上的个人 AI Agent（智能体）。平时，它
 | --- | --- |
 | 👀 **有表情的桌面伙伴** | 72 种声明式表情，覆盖待机、聆听、思考、说话、情绪与底座交互；眨眼、眼神和微动作随状态变化。 |
 | 🎙️ **唤醒与实时对话** | 前台待机时本地识别「Hey LOOI」，接入豆包 Duplex V3 或 OpenAI Realtime；语音可以发起 Agent 任务并查询进度。 |
-| 🧠 **选择自己的模型** | 接入 OpenAI / ChatGPT、Kimi、MiniMax、小米 MiMo、智谱 / Z.AI，或自定义兼容 API；按服务商选择 API Key 或订阅授权。 |
+| 🧠 **选择自己的模型** | 接入 OpenAI / ChatGPT、Anthropic / Claude、Kimi、MiniMax、小米 MiMo、智谱 / Z.AI，或自定义兼容 API；按服务商选择 API Key 或订阅授权。 |
 | 🛠️ **在手机上完成任务** | Agent 读写工作区文件、运行 Shell、提问并等待你的回答；任务页查看过程、产物、终端输出与历史会话。官方 OpenAI 通道支持联网搜索和可点击来源。 |
 | 🐧 **手机内的 Linux 环境** | 内嵌 Alpine Linux，Android 通过 PRoot、iOS 通过 iSH 执行命令；按需安装 Git、Python、Node.js、pnpm 等工具。 |
 | 🏠 **一个家居控制空间** | 接入米家直连与 Home Assistant，按房间聚合设备，以多尺寸卡片控制灯光、开关等能力；没有设备也能体验离线演示。 |
@@ -118,6 +118,7 @@ pnpm ios --device "<IPHONE_UDID>"
 | 服务商 | 应用内提供的接入方式 |
 | --- | --- |
 | OpenAI / ChatGPT | 官方 API Key、ChatGPT 订阅 OAuth |
+| Anthropic / Claude | Anthropic 官方 API Key（Claude Sonnet / Opus / Haiku） |
 | Kimi | Kimi Code 会员 Key / OAuth、Moonshot 国内 / 国际 API |
 | MiniMax | 国内站 / 国际站 API Key |
 | 小米 MiMo | 按量 API、国内 / 新加坡 / 欧洲 Token Plan Key |
