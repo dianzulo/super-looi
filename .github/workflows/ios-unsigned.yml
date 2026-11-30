@@ -1,0 +1,77 @@
+# Builds an UNSIGNED iPhone build of Super LOOI on a GitHub-hosted Mac and
+# publishes it as a .ipa artifact. Sign and install it from Windows with
+# Sideloadly (free Apple ID: the app must be re-signed every 7 days).
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Rust toolchain (needs 1.97+)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          rustc --version
+
+      - name: Homebrew build tools (Linux shell / iSH)
+        run: brew install meson ninja llvm lld libarchive
+
+      - name: Cache toolchains and downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/super-looi
+            ~/Library/Caches/super-looi-linux
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/nsh/target
+          key: ios-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/nsh/Cargo.lock', 'apps/nsh/native/linux/sources.lock.json') }}
+          restore-keys: ios-${{ runner.os }}-
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build runtime package
+        run: pnpm --filter @super-looi/runtime build
+
+      - name: Prepare Linux shell (iOS only)
+        run: pnpm --filter @super-looi/nsh exec node scripts/prepare-linux-shell.mjs ios
+
+      - name: Package iOS app (unsigned)
+        run: pnpm --filter @super-looi/nsh exec node --import tsx scripts/nsh.ts package --target ios --out .nsh/out
+
+      - name: Wrap .app into .ipa
+        working-directory: apps/nsh/.nsh/out
+        run: |
+          ls -la
+          rm -rf Payload && mkdir Payload
+          cp -R "Super LOOI.app" Payload/
+          # Strip any leftover signature so Sideloadly signs cleanly.
+          rm -rf "Payload/Super LOOI.app/_CodeSignature"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload SuperLOOI-unsigned.ipa
+          ls -la SuperLOOI-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuperLOOI-unsigned-ipa
+          path: apps/nsh/.nsh/out/SuperLOOI-unsigned.ipa
+          retention-days: 14
