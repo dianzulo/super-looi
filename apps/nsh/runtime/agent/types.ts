@@ -15,6 +15,7 @@ import type {
 import type { SqliteRuntimeStore } from "@super-looi/runtime/storage";
 import type { LangfuseTracer, TraceContext } from "@super-looi/runtime/telemetry";
 import type { UiActionGuard, Vault } from "../vault.js";
+import type { ConversationLanguage } from "@super-looi/runtime/agent/language";
 
 export interface ModelConfiguration {
   baseUrl: string;
@@ -96,7 +97,7 @@ export interface AgentTaskToolContext {
 export interface AgentRunInputOptions {
   onShellOutput?: AgentRunOptions["onShellOutput"];
   agentOnly?: boolean;
-  defaultLanguage?: "zh-CN" | "en-US";
+  defaultLanguage?: ConversationLanguage;
   mode?: "text" | "voice";
   approvalMode?: "ask" | "local_auto" | "yolo";
   traceContext?: TraceContext;
@@ -122,7 +123,7 @@ export type AgentUserTurnGuardResult =
 export interface PluginBackgroundTaskOptions {
   readonly sessionId?: string;
   readonly approvalMode?: "ask" | "local_auto" | "yolo";
-  readonly defaultLanguage?: "zh-CN" | "en-US";
+  readonly defaultLanguage?: ConversationLanguage;
   readonly images?: ReadonlyArray<{
     readonly type: "image";
     readonly data: string;

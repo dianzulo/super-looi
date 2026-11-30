@@ -695,7 +695,9 @@ export class LiveVoiceSession implements VoiceSession {
       this.options.previewText?.trim() ||
       (this.conversationLanguage === "en-US"
         ? "Hi, I am LOOI. Let's start chatting."
-        : "你好，我是 LOOI。我们可以开始聊天了。")
+        : this.conversationLanguage === "es-CL"
+          ? "Hola, soy LOOI. Conversemos."
+          : "你好，我是 LOOI。我们可以开始聊天了。")
     );
   }
 

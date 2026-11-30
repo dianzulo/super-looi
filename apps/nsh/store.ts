@@ -4,7 +4,7 @@ import type { CameraVideoState } from "./ui/CameraVideo";
 export type { XiaomiVideoLoginStep, XiaomiVideoLoginState, XiaomiVideoAuthState } from "./runtime/video-account";
 import { uiMessage } from "./runtime/messages";
 import { HomePowerState } from "./runtime/home-power-state";
-import { bindLocale, resolveLocale, t, translateMessage, type LanguagePreference } from "./i18n";
+import { bindLocale, contentLocale, isAppLocale, resolveLocale, t, translateMessage, type LanguagePreference } from "./i18n";
 import { voiceProviderLabel } from "./ui/doubao-voices";
 import { clearDynamicFaceRecipe, registerDynamicFaceRecipe } from "./ui/face-recipes";
 import type { PluginViewContext } from "./ui/plugins/ui-contracts";
@@ -739,14 +739,14 @@ export function createAppStore() {
       homeConnection.set(runtime!.home.connection());
       if (!homeConnection()?.connectionId) {
         homePowerState.replaceDashboard(
-          runtime!.home.cachedDashboard(effectiveLocale()) ?? {
+          runtime!.home.cachedDashboard(contentLocale(effectiveLocale())) ?? {
             homeName: "", totalAppliances: 0, activeAppliances: 0, rooms: [], allAppliances: [],
           },
           null,
         );
       }
       try {
-        const nextDashboard = await runtime!.home.dashboard(effectiveLocale());
+        const nextDashboard = await runtime!.home.dashboard(contentLocale(effectiveLocale()));
         if (!alive) return false;
         homeConnection.set(runtime!.home.connection());
         homePowerState.replaceDashboard(nextDashboard, runtime!.home.connection()?.connectionId ?? null);
@@ -1319,7 +1319,7 @@ export function createAppStore() {
       if (!alive) return;
       if (
         !languagePreferenceTouched &&
-        (savedLanguage === "zh-CN" || savedLanguage === "en-US")
+        isAppLocale(savedLanguage)
       ) {
         languagePreference.set(savedLanguage);
       }
@@ -1774,7 +1774,7 @@ export function createAppStore() {
         browser: () => {
           const browser = new MiotLoginBrowser();
           return {
-            open: (authorization: string, redirect: string) => browser.open(authorization, redirect, effectiveLocale()),
+            open: (authorization: string, redirect: string) => browser.open(authorization, redirect, contentLocale(effectiveLocale())),
             status: () => browser.status(),
             takeCallback: () => browser.takeCallback(),
             cancel: () => browser.cancel(),
@@ -1950,7 +1950,7 @@ export function createAppStore() {
           lastExecution: () => snap()?.lastExecution,
           lastError: () => snap()?.lastError,
           stagePresentation: () => snap()?.stagePresentation,
-          locale: () => effectiveLocale(),
+          locale: () => contentLocale(effectiveLocale()),
           sendCommand: <TResult = unknown>(command: TCommand) =>
             api.sendPluginCommand<TCommand, TResult>(id, command),
           configure: async (values: Record<string, string>) => {

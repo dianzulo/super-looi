@@ -37,6 +37,7 @@ import {
 import { createScheduleTools } from "./tools/index.js";
 import type { UiActionGuard } from "./vault.js";
 import type { VoiceSchedule } from "./voice/tools/schedule.js";
+import type { ConversationLanguage } from "@super-looi/runtime/agent/language";
 
 export type ScheduleActivityNotification = ScheduleActivityEvent & {
   rule?: ScheduleRule;
@@ -69,7 +70,7 @@ export interface ScheduleRuntimeOptions {
   getExecutor: () => PiAgentExecutor | undefined;
   getModelStreamConfig: () => LlmModelStreamConfig | undefined;
   tracer: LangfuseTracer;
-  defaultLanguage: () => "zh-CN" | "en-US";
+  defaultLanguage: () => ConversationLanguage;
   assertUiAction: UiActionGuard;
   isClosed: () => boolean;
   redactSecrets: (text: string) => string;

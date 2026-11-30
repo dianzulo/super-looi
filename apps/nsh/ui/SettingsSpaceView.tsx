@@ -36,6 +36,7 @@ export function SettingsSpaceView(props: {
     { value: "system", title: t("systemDefault") },
     { value: "zh-CN", title: "简体中文" },
     { value: "en-US", title: "English" },
+    { value: "es-CL", title: "Español" },
   ];
 
   const approvalOptions: Array<{
@@ -54,7 +55,9 @@ export function SettingsSpaceView(props: {
       : t("appearanceOptionLight");
 
   const effectiveLanguageLabel = () =>
-    props.store.effectiveLocale() === "en-US" ? "English" : "简体中文";
+    ({ "zh-CN": "简体中文", "en-US": "English", "es-CL": "Español" } as const)[
+      props.store.effectiveLocale()
+    ];
 
   const renderAppearanceCard = () => (
     <View class="rounded-2xl border border-border bg-card p-4 gap-3.5">

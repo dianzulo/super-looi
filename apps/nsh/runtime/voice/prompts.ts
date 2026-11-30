@@ -1,5 +1,6 @@
 import {
   conversationLanguageInstructions,
+  conversationLanguageName,
   type ConversationLanguage,
 } from "@super-looi/runtime/agent/language";
 import { deviceControlInstructions } from "../device-control-instructions.js";
@@ -30,13 +31,13 @@ export function voiceInstructions(
   language: ConversationLanguage = "zh-CN",
   continuing = false,
 ): string {
-  const current = language === "en-US" ? "English" : "Simplified Chinese";
+  const current = conversationLanguageName(language);
   return (
     voicePrompts.instructions +
     "\n" +
     conversationLanguageInstructions(language) +
     (continuing
-      ? `\nThe current conversation language is ${current}. Reply to short acknowledgements such as 好的 or 嗯 in ${current}. Only an explicit language request or a complete question in the other language switches the reply language.`
+      ? `\nThe current conversation language is ${current}. Reply to short acknowledgements such as 好的 or 嗯 in ${current}. Only an explicit language request or a complete question in another language switches the reply language.`
       : "")
   );
 }

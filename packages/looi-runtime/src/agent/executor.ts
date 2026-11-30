@@ -1,5 +1,6 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import type { UserActionRef } from "@super-looi/contracts";
+import type { ConversationLanguage } from "./prompts/conversation-language.js";
 
 export type AgentExecutionLane = "foreground" | "plugin" | "schedule";
 export type AgentScheduleExecutionPolicy = "check_only" | "authorized_action";
@@ -116,7 +117,7 @@ export interface AgentRunOptions {
   mode?: "voice" | "text";
   /** Approval choice is fixed when this task starts. */
   approvalMode?: "ask" | "local_auto" | "yolo";
-  defaultLanguage?: "zh-CN" | "en-US";
+  defaultLanguage?: ConversationLanguage;
   lane?: AgentExecutionLane;
   extraTools?: AgentTool<any>[];
   images?: Array<{ type: "image"; data: string; mimeType: string }>;

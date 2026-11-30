@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
+import type { ConversationLanguage } from "../agent/prompts/conversation-language.js";
 import { int, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 import {
   AgentExecutionError,
@@ -114,7 +115,7 @@ export interface ScheduleEngineOptions {
   nativePort?: NativeSchedulePort;
   tracer?: LangfuseTracer;
   now?: () => Date;
-  defaultLanguage?: () => "zh-CN" | "en-US";
+  defaultLanguage?: () => ConversationLanguage;
   misfireLagThresholdMs?: number;
   skippedReconcileBackoffMs?: number;
   onRuleCreated?: (rule: ScheduleRule, merged: boolean) => void;

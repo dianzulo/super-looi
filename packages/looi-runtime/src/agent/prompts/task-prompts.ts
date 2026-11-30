@@ -3,6 +3,7 @@ import { contentText } from "@earendil-works/pi-ai";
 import {
   acknowledgementLanguage,
   conversationLanguageInstructions,
+  conversationLanguageName,
   type ConversationLanguage,
 } from "./conversation-language.js";
 
@@ -51,7 +52,7 @@ export function buildAgentTurnSystemAddendum(
     conversationLanguageInstructions(defaultLanguage),
     ...(acknowledgement
       ? [
-          `For this acknowledgement, reply only in ${acknowledgement === "en-US" ? "English" : "Simplified Chinese"}. This maintains the preceding conversation language.`,
+          `For this acknowledgement, reply only in ${conversationLanguageName(acknowledgement)}. This maintains the preceding conversation language.`,
         ]
       : []),
     ...(input.mode === "voice"

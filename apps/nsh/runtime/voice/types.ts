@@ -11,6 +11,7 @@ import type {
   TraceContext,
   VoiceSessionFailure,
 } from "@super-looi/runtime/telemetry";
+import type { ConversationLanguage } from "@super-looi/runtime/agent/language";
 
 export type CascadedAudioEventKind =
   | "speech_start"
@@ -160,7 +161,7 @@ export interface VoiceRuntimeOptions {
   vault: Vault;
   /** Shared logical conversation used by the backend task runtime. */
   conversationId?: () => string;
-  defaultLanguage?: () => "zh-CN" | "en-US";
+  defaultLanguage?: () => ConversationLanguage;
   audio: VoiceAudioPort;
   canAutoStandby?: () => boolean;
   /** Prerecorded 16 kHz mono PCM input for a real MOSS preview turn; never microphone capture. */

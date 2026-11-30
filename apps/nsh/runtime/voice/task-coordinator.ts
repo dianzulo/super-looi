@@ -297,7 +297,11 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
         ? kind === "approval"
           ? "I need your permission on screen before I can continue."
           : "I have a quick question on screen for you."
-        : kind === "approval"
+        : language === "es-CL"
+          ? kind === "approval"
+            ? "Necesito que lo apruebes en la pantalla para continuar."
+            : "Te dejé una pregunta rápida en la pantalla."
+          : kind === "approval"
           ? "需要你在屏幕上确认一下，确认后我继续。"
           : "有个问题需要你看一下屏幕。";
     const taskId = this.publicId(record);
@@ -318,7 +322,13 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
     const rawAnswer = record.answer ?? "";
     const language = this.resolveLanguage(rawAnswer || record.prompt);
     const plain = toSpokenPlainText(rawAnswer);
-    const spokenText = plain || (language === "en-US" ? "That's done." : "刚才的事情处理好了。");
+    const spokenText =
+      plain ||
+      (language === "en-US"
+        ? "That's done."
+        : language === "es-CL"
+          ? "Listo, ya quedó."
+          : "刚才的事情处理好了。");
     this.options.onNotice?.({
       id: `${taskId}:completed`,
       traceContext: record.traceContext,
@@ -337,7 +347,9 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
     const spokenText =
       language === "en-US"
         ? "I couldn't finish that. You can ask me what happened."
-        : "刚才的事情没能做完，你可以问我具体情况。";
+        : language === "es-CL"
+          ? "No pude terminarlo. Puedes preguntarme qué pasó."
+          : "刚才的事情没能做完，你可以问我具体情况。";
     this.options.onNotice?.({
       id: `${taskId}:failed`,
       traceContext: record.traceContext,

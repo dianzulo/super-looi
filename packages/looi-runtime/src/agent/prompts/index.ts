@@ -1,6 +1,7 @@
 export {
   acknowledgementLanguage,
   conversationLanguageInstructions,
+  conversationLanguageName,
   replyTextLanguage,
   type ConversationLanguage,
 } from "./conversation-language.js";

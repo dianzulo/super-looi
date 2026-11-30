@@ -23,6 +23,7 @@ import type {
   PluginBackgroundTaskResult,
   PluginLlmCompleteRequest,
 } from "./types.js";
+import type { ConversationLanguage } from "@super-looi/runtime/agent/language";
 
 /**
  * First-class mobile background Agent host:
@@ -40,7 +41,7 @@ export class AgentRuntime {
   private foregroundTaskId?: string;
   private foregroundBusy = false;
   private readonly activePluginTaskIds = new Set<string>();
-  private lastDefaultLanguage: "zh-CN" | "en-US" = "zh-CN";
+  private lastDefaultLanguage: ConversationLanguage = "zh-CN";
   private globalApprovalMode: "ask" | "local_auto" | "yolo" = "ask";
   private closed = false;
 
@@ -121,7 +122,7 @@ export class AgentRuntime {
       : undefined;
   }
 
-  defaultLanguage(): "zh-CN" | "en-US" {
+  defaultLanguage(): ConversationLanguage {
     return this.lastDefaultLanguage;
   }
 

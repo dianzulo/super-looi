@@ -8,7 +8,7 @@ import {
   windowSize,
 } from "nsh";
 import { Button, Input } from "nsh/base";
-import { t } from "../i18n";
+import { contentLocale, t } from "../i18n";
 import type { PluginSnapshot } from "../generated/looi-runtime";
 import {
   PLUGIN_CATEGORIES,
@@ -182,7 +182,7 @@ export function PluginsContextBar(props: {
     props.store.plugins().find((item) => item.id === inspectedId());
   const busy = () =>
     Boolean(inspectedId()) && props.store.pluginBusy() === inspectedId();
-  const locale = () => props.store.effectiveLocale();
+  const locale = () => contentLocale(props.store.effectiveLocale());
 
   return (
     <If
@@ -291,7 +291,7 @@ function PluginDetailPane(props: {
   store: ReturnType<typeof createAppStore>;
 }) {
   const wide = () => windowSize().width >= 600;
-  const locale = () => props.store.effectiveLocale();
+  const locale = () => contentLocale(props.store.effectiveLocale());
   const plugin = () =>
     props.store.plugins().find((item) => item.id === props.pluginId);
   const customSettingsView = computed(
@@ -401,7 +401,7 @@ export function PluginsSpaceView(props: {
   const selectedCategory = signal<"all" | PluginCategory>("all");
 
   const wide = () => windowSize().width >= 600;
-  const locale = () => props.store.effectiveLocale();
+  const locale = () => contentLocale(props.store.effectiveLocale());
 
   const filteredPlugins = computed(() => {
     const q = searchQuery().trim().toLowerCase();
