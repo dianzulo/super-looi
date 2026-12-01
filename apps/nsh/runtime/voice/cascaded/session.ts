@@ -161,7 +161,7 @@ export class CascadedVoiceSession implements VoiceSession {
     }
     if (this.disposed) return;
     if (this.purpose === "preview") {
-      const sample = this.options.previewText?.trim() || (this.conversationLanguage === "en-US" ? "Hi, I am LOOI. Let's start chatting." : "你好，我是 LOOI。我们可以开始聊天了。");
+      const sample = this.options.previewText?.trim() || (this.conversationLanguage === "en-US" ? "Hi, I am LOOI. Let's start chatting." : this.conversationLanguage === "es-CL" ? "Hola, soy LOOI. Conversemos." : "你好，我是 LOOI。我们可以开始聊天了。");
       this.tick();
       void executeVerbatimTurn(this.turnHost(), sample);
       return;
