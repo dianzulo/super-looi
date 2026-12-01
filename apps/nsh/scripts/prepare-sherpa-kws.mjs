@@ -136,7 +136,17 @@ function prepareIosArchives() {
     ["libonnxruntime.a", join(ortBase, "ios-arm64/onnxruntime.framework/onnxruntime")],
   ]) {
     const outputFile = join(deviceOut, lib);
-    if (!existsSync(outputFile)) copyFileSync(source, outputFile);
+    if (existsSync(outputFile)) continue;
+    // The xcframework slices are universal (fat) Mach-O files wrapping one ar archive; rustc's
+    // archive reader only accepts a plain ar archive, so extract the arm64 slice when fat.
+    const info = spawnSync("xcrun", ["lipo", "-info", source], { encoding: "utf8" });
+    if (info.status !== 0) throw new Error(`Cannot inspect iOS device archive ${lib}: ${info.stderr.trim()}`);
+    if (/fat file/.test(info.stdout)) {
+      const thin = spawnSync("xcrun", ["lipo", "-thin", "arm64", source, "-output", outputFile], { stdio: "inherit" });
+      if (thin.status !== 0) throw new Error(`Cannot prepare arm64 iOS device archive (${lib})`);
+    } else {
+      copyFileSync(source, outputFile);
+    }
   }
   for (const arch of ["arm64", "x86_64"]) {
     const output = join(cache, "ios/derived", `${arch}-sim`);
