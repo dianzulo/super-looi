@@ -5,6 +5,11 @@ name: iOS unsigned IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude-ios]
+
+permissions:
+  contents: write
 
 jobs:
   build-ios:
@@ -75,3 +80,16 @@ jobs:
           name: SuperLOOI-unsigned-ipa
           path: apps/nsh/.nsh/out/SuperLOOI-unsigned.ipa
           retention-days: 14
+
+      - name: Publish IPA as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: apps/nsh/.nsh/out
+        run: |
+          TAG="ios-${{ github.run_number }}"
+          gh release create "$TAG" SuperLOOI-unsigned.ipa \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Super LOOI iOS (unsigned) #${{ github.run_number }}" \
+            --notes "Unsigned build from ${{ github.sha }}. Sign and install with Sideloadly or SideStore." \
+            --prerelease
