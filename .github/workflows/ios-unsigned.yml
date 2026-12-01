@@ -68,7 +68,19 @@ jobs:
         run: pnpm --filter "@super-looi/nsh^..." run build
 
       - name: Prepare Linux shell (iOS only)
-        run: pnpm --filter @super-looi/nsh exec node scripts/prepare-linux-shell.mjs ios
+        run: |
+          prepare() { pnpm --filter @super-looi/nsh exec node scripts/prepare-linux-shell.mjs ios; }
+          if ! prepare; then
+            # On Intel hosts the arm64-guest native build has no x86_64 gadgets. build-native only
+            # provides the host tool fakefsify (rootfs -> fakefs), which does not depend on the
+            # emulated guest, so configure it with the x86 guest and retry. The app's libish stays arm64.
+            ISH="$HOME/Library/Caches/super-looi-linux/openminis/deps/ish"
+            rm -rf "$ISH/build-native"
+            (cd "$ISH" && PATH="/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/lld/bin:$PATH" \
+              PKG_CONFIG_PATH="/opt/homebrew/opt/libarchive/lib/pkgconfig" \
+              meson setup build-native --buildtype=release -Dlog= -Dkernel=ish -Dengine=asbestos -Dguest_arch=x86)
+            prepare
+          fi
 
       - name: Package iOS app (unsigned)
         run: pnpm --filter @super-looi/nsh exec node --import tsx scripts/nsh.ts package --target ios --out .nsh/out
