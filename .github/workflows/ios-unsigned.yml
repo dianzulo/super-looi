@@ -56,9 +56,18 @@ jobs:
             ~/Library/Caches/super-looi-linux
             ~/.cargo/registry
             ~/.cargo/git
+            ~/.cargo/bin/kache
+            ~/.cargo/bin/kache-engine
             apps/nsh/target
           key: ios-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/nsh/Cargo.lock', 'apps/nsh/native/linux/sources.lock.json') }}
           restore-keys: ios-${{ runner.os }}-
+
+      - name: Kache (Rust build cache required by .cargo/config.toml)
+        run: |
+          if ! command -v kache >/dev/null; then
+            (cd "$(mktemp -d)" && cargo install kache --version 2.4.0 --locked)
+          fi
+          kache --version
 
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
