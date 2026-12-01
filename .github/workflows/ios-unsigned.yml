@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   build-ios:
-    runs-on: macos-26
+    # Intel runners: GitHub's free macOS arm64 pool kept cancelling queued jobs for lack of capacity.
+    runs-on: macos-26-intel
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +39,14 @@ jobs:
           rustc --version
 
       - name: Homebrew build tools (Linux shell / iSH)
-        run: brew install meson ninja llvm lld libarchive
+        run: |
+          brew install meson ninja llvm lld libarchive
+          # prepare-linux-shell.mjs expects Apple Silicon Homebrew paths (/opt/homebrew/opt/*).
+          sudo mkdir -p /opt/homebrew/opt
+          for formula in llvm lld libarchive; do
+            sudo ln -sfn "$(brew --prefix "$formula")" "/opt/homebrew/opt/$formula"
+          done
+          ls -la /opt/homebrew/opt
 
       - name: Cache toolchains and downloads
         uses: actions/cache@v4
