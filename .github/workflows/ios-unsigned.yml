@@ -63,8 +63,9 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build runtime package
-        run: pnpm --filter @super-looi/runtime build
+      - name: Build workspace packages
+        # Every workspace dependency of the app, in dependency order (contracts first).
+        run: pnpm --filter "@super-looi/nsh^..." run build
 
       - name: Prepare Linux shell (iOS only)
         run: pnpm --filter @super-looi/nsh exec node scripts/prepare-linux-shell.mjs ios
