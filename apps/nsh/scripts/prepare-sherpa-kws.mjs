@@ -141,7 +141,7 @@ function prepareIosArchives() {
     // archive reader only accepts a plain ar archive, so extract the arm64 slice when fat.
     const info = spawnSync("xcrun", ["lipo", "-info", source], { encoding: "utf8" });
     if (info.status !== 0) throw new Error(`Cannot inspect iOS device archive ${lib}: ${info.stderr.trim()}`);
-    if (/fat file/.test(info.stdout)) {
+    if (/Architectures in the fat file/.test(info.stdout)) {
       const thin = spawnSync("xcrun", ["lipo", "-thin", "arm64", source, "-output", outputFile], { stdio: "inherit" });
       if (thin.status !== 0) throw new Error(`Cannot prepare arm64 iOS device archive (${lib})`);
     } else {
